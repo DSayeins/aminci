@@ -20,6 +20,7 @@ class GenerateVouchers {
     int limitBytesTotal = 0,
     String? comment,
     String? server,
+    DateTime? expiresAt,
   }) => _repository.generate(
     router,
     profile,
@@ -30,5 +31,6 @@ class GenerateVouchers {
     limitBytesTotal: limitBytesTotal,
     comment: comment,
     server: server,
+    expiresAt: expiresAt,
   );
 }

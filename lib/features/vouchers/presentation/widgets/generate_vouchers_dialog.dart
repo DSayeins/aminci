@@ -10,6 +10,7 @@ import 'package:aminci/features/hotspot/presentation/bloc/hotspot_bloc.dart';
 import 'package:aminci/features/login/presentation/bloc/login_bloc.dart';
 import 'package:aminci/features/vouchers/domain/usecases/generate_vouchers.dart';
 import 'package:aminci/features/vouchers/presentation/bloc/vouchers_bloc.dart';
+import 'package:aminci/features/vouchers/presentation/widgets/voucher_expiry_date_field.dart';
 import 'package:aminci/features/vouchers/presentation/widgets/voucher_print.dart';
 import 'package:aminci/shared/widgets/app_text_field.dart';
 
@@ -41,6 +42,7 @@ class _GenerateVouchersDialogState extends State<_GenerateVouchersDialog> {
   final _validityController = TextEditingController();
   final _quotaController = TextEditingController();
   final _commentController = TextEditingController();
+  late DateTime? _expiresAt = widget.profile.expiresAt;
 
   String? _error;
   bool _isSubmitting = false;
@@ -93,6 +95,7 @@ class _GenerateVouchersDialogState extends State<_GenerateVouchersDialog> {
       limitBytesTotal: ((quotaGb ?? 0) * 1073741824).round(),
       comment: _commentController.text.trim().isEmpty ? null : _commentController.text.trim(),
       server: server,
+      expiresAt: _expiresAt,
     );
     if (!mounted) return;
 
@@ -171,6 +174,12 @@ class _GenerateVouchersDialogState extends State<_GenerateVouchersDialog> {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: AppSpacing.gapLg),
+              VoucherExpiryDateField(
+                value: _expiresAt,
+                enabled: !_isSubmitting,
+                onChanged: (date) => setState(() => _expiresAt = date),
               ),
               const SizedBox(height: AppSpacing.gapLg),
               AppTextField(

@@ -24,5 +24,6 @@ abstract class VouchersRepository {
     int limitBytesTotal = 0,
     String? comment,
     String? server,
+    DateTime? expiresAt,
   });
 }

@@ -45,6 +45,10 @@ class Voucher extends Equatable {
   /// Voucher désactivé manuellement sur MikroTik.
   final bool disabled;
 
+  /// Date de fin de validité fixée à la génération — locale, absente de
+  /// RouterOS (qui ne bloque pas le voucher à cette date). Null = pas de date.
+  final DateTime? expiresAt;
+
   const Voucher({
     required this.id,
     required this.routerId,
@@ -64,6 +68,7 @@ class Voucher extends Equatable {
     this.bytesIn = 0,
     this.bytesOut = 0,
     this.disabled = false,
+    this.expiresAt,
   });
 
   Voucher copyWith({
@@ -85,6 +90,7 @@ class Voucher extends Equatable {
     int? bytesIn,
     int? bytesOut,
     bool? disabled,
+    DateTime? expiresAt,
   }) {
     return Voucher(
       id: id ?? this.id,
@@ -105,6 +111,7 @@ class Voucher extends Equatable {
       bytesIn: bytesIn ?? this.bytesIn,
       bytesOut: bytesOut ?? this.bytesOut,
       disabled: disabled ?? this.disabled,
+      expiresAt: expiresAt ?? this.expiresAt,
     );
   }
 
@@ -127,6 +134,7 @@ class Voucher extends Equatable {
       'bytes_in': bytesIn,
       'bytes_out': bytesOut,
       'disabled': disabled ? 1 : 0,
+      'expires_at': expiresAt != null ? expiresAt!.millisecondsSinceEpoch ~/ 1000 : null,
     };
   }
 
@@ -227,7 +235,21 @@ class Voucher extends Equatable {
       bytesIn: (map['bytes_in'] ?? 0) as int,
       bytesOut: (map['bytes_out'] ?? 0) as int,
       disabled: ((map['disabled'] ?? 0) as int) == 1,
+      expiresAt: map['expires_at'] != null
+          ? DateTime.fromMillisecondsSinceEpoch((map['expires_at'] as int) * 1000)
+          : null,
     );
+  }
+
+  /// Vrai si la date d'expiration est passée à [now]. Le voucher reste
+  /// valable toute la journée de son expiration : dépassé seulement à partir
+  /// du lendemain.
+  bool isPastExpiry(DateTime now) {
+    final expiry = expiresAt;
+    if (expiry == null) return false;
+    final today = DateTime(now.year, now.month, now.day);
+    final expiryDay = DateTime(expiry.year, expiry.month, expiry.day);
+    return today.isAfter(expiryDay);
   }
 
   /// Quota de données formaté lisiblement (ex: `5.0 Go`, `500 Mo`).

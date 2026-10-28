@@ -4,6 +4,7 @@ import 'package:aminci/core/models/voucher.dart';
 import 'package:aminci/core/theme/app_colors.dart';
 import 'package:aminci/core/theme/app_spacing.dart';
 import 'package:aminci/core/theme/app_typography.dart';
+import 'package:aminci/features/vouchers/presentation/widgets/voucher_expiry_line.dart';
 
 /// Ligne d'affichage d'un [voucher] — code, statut, consommation.
 /// Sélectionnable via [selected]/[onTap] (mode multi-sélection).
@@ -88,6 +89,10 @@ class VoucherTile extends StatelessWidget {
                     style: AppTypography.bodySm.copyWith(color: AppColors.textTertiary),
                     overflow: TextOverflow.ellipsis,
                   ),
+                  if (voucher.expiresAt != null) ...[
+                    const SizedBox(height: AppSpacing.gapXs),
+                    VoucherExpiryLine(expiresAt: voucher.expiresAt!, isPast: voucher.isPastExpiry(DateTime.now())),
+                  ],
                   if (voucher.comment != null && voucher.comment!.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.gapXs),
                     Row(

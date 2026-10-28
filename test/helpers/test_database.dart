@@ -25,7 +25,8 @@ Future<Database> openTestDatabase() async {
       uptime            TEXT,
       bytes_in          INTEGER NOT NULL DEFAULT 0,
       bytes_out         INTEGER NOT NULL DEFAULT 0,
-      disabled          INTEGER NOT NULL DEFAULT 0
+      disabled          INTEGER NOT NULL DEFAULT 0,
+      expires_at        INTEGER
     )
   ''');
   return db;

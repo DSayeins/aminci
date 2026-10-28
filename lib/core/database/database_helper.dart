@@ -11,7 +11,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._();
 
   static const _dbName = 'aminci.db';
-  static const _dbVersion = 14;
+  static const _dbVersion = 15;
 
   Database? _db;
 
@@ -144,6 +144,9 @@ class DatabaseHelper {
       await db.execute("ALTER TABLE profiles ADD COLUMN status_autorefresh TEXT");
       await db.execute("ALTER TABLE profiles ADD COLUMN transparent_proxy INTEGER NOT NULL DEFAULT 0");
     }
+    if (oldVersion < 15) {
+      await db.execute("ALTER TABLE vouchers ADD COLUMN expires_at INTEGER");
+    }
   }
 
   Future<void> _onConfigure(Database db) async {
@@ -239,7 +242,8 @@ class DatabaseHelper {
         uptime            TEXT,
         bytes_in          INTEGER NOT NULL DEFAULT 0,
         bytes_out         INTEGER NOT NULL DEFAULT 0,
-        disabled          INTEGER NOT NULL DEFAULT 0
+        disabled          INTEGER NOT NULL DEFAULT 0,
+        expires_at        INTEGER
       )
     ''');
 

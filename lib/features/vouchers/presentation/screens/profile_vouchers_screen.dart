@@ -8,6 +8,7 @@ import 'package:aminci/core/models/voucher.dart';
 import 'package:aminci/core/theme/app_colors.dart';
 import 'package:aminci/core/theme/app_spacing.dart';
 import 'package:aminci/features/vouchers/presentation/bloc/vouchers_bloc.dart';
+import 'package:aminci/features/vouchers/presentation/voucher_filter.dart';
 import 'package:aminci/features/vouchers/presentation/widgets/generate_vouchers_dialog.dart';
 import 'package:aminci/features/vouchers/presentation/widgets/voucher_filter_bar.dart';
 import 'package:aminci/features/vouchers/presentation/widgets/voucher_print.dart';
@@ -44,8 +45,7 @@ class ProfileVouchersScreen extends StatefulWidget {
 class _ProfileVouchersScreenState extends State<ProfileVouchersScreen> {
   final Set<int> _selectedIds = {};
   final _searchController = TextEditingController();
-  VoucherStatus? _statusFilter;
-  String _query = '';
+  VoucherFilters _filters = const VoucherFilters();
 
   bool get _isSelecting => _selectedIds.isNotEmpty;
 
@@ -53,14 +53,6 @@ class _ProfileVouchersScreenState extends State<ProfileVouchersScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
-  }
-
-  List<Voucher> _applyFilters(List<Voucher> vouchers) {
-    return vouchers.where((v) {
-      final matchesStatus = _statusFilter == null || v.status == _statusFilter;
-      final matchesQuery = _query.isEmpty || v.code.toLowerCase().contains(_query.toLowerCase());
-      return matchesStatus && matchesQuery;
-    }).toList();
   }
 
   void _toggle(Voucher voucher) {
@@ -124,7 +116,7 @@ class _ProfileVouchersScreenState extends State<ProfileVouchersScreen> {
         final vouchers = state is VouchersLoaded
             ? state.vouchers
             : (state is VouchersError ? state.vouchers : const <Voucher>[]);
-        final filtered = _applyFilters(vouchers);
+        final filtered = applyVoucherFilters(vouchers, _filters, now: DateTime.now());
         final isBusy = state is VouchersLoaded && state.isBusy;
 
         return Scaffold(
@@ -196,9 +188,9 @@ class _ProfileVouchersScreenState extends State<ProfileVouchersScreen> {
                 children: [
                   VoucherFilterBar(
                     searchController: _searchController,
-                    statusFilter: _statusFilter,
-                    onQueryChanged: (value) => setState(() => _query = value),
-                    onStatusChanged: (status) => setState(() => _statusFilter = status),
+                    filters: _filters,
+                    commentOptions: commentFilterOptions(vouchers, _filters.comment),
+                    onChanged: (filters) => setState(() => _filters = filters),
                   ),
                   Expanded(
                     child: filtered.isEmpty

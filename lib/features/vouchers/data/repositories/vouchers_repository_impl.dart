@@ -62,6 +62,7 @@ class VouchersRepositoryImpl implements VouchersRepository {
     int limitBytesTotal = 0,
     String? comment,
     String? server,
+    DateTime? expiresAt,
   }) {
     return ErrorMapper.guard(() async {
       // Récupéré une seule fois pour tout le lot — évite d'envoyer des
@@ -119,6 +120,7 @@ class VouchersRepositoryImpl implements VouchersRepository {
               bytesIn: v.bytesIn,
               bytesOut: v.bytesOut,
               disabled: v.disabled,
+              expiresAt: expiresAt,
             ),
           )
           .toList();

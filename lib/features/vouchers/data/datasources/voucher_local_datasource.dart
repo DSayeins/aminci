@@ -56,7 +56,7 @@ class VoucherLocalDatasource {
 
   /// Synchronise le cache local avec [remoteVouchers] pour le profil
   /// [profileName] du routeur [routerId] : met à jour les vouchers déjà
-  /// connus en conservant leur `price`/`created_at`/`created_by` locaux
+  /// connus en conservant leur `price`/`created_at`/`created_by`/`expires_at` locaux
   /// (absents de RouterOS), insère les nouveaux, et supprime ceux qui
   /// n'existent plus sur le routeur. Scoping strict au profil concerné pour
   /// ne pas toucher les vouchers des autres profils.
@@ -87,7 +87,8 @@ class VoucherLocalDatasource {
               voucher.toMap()
                 ..['price'] = existing['price']
                 ..['created_at'] = existing['created_at']
-                ..['created_by'] = existing['created_by'],
+                ..['created_by'] = existing['created_by']
+                ..['expires_at'] = existing['expires_at'],
               where: 'id = ?',
               whereArgs: [existing['id']],
             );

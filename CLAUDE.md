@@ -107,7 +107,7 @@ absent from `main.dart` throws `ProviderNotFoundException` at first use.
 
 `DatabaseHelper` is in
 [`lib/core/database/database_helper.dart`](lib/core/database/database_helper.dart).
-Current version: **11**.
+Current version: **15**.
 
 To add columns or tables:
 1. Bump `_dbVersion`

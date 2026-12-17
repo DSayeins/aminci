@@ -1,25 +1,90 @@
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 
 import 'package:aminci/core/mikrotik/mikrotik_exception.dart';
+import 'package:aminci/core/models/router.dart';
 
 class MikroTikRestClient {
   MikroTikRestClient({required String ip, required int port, required String username, required String password})
-    : _dio = Dio(
-        BaseOptions(
-          baseUrl: 'http://$ip:$port/rest',
-          connectTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 10),
-          headers: {
-            'Authorization': 'Basic ${base64Encode(utf8.encode('$username:$password'))}',
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-        ),
+    : this._(ip: ip, port: port, username: username, password: password);
+
+  /// Seul point de construction à utiliser : HTTP ou HTTPS selon
+  /// [MikroTikRouter.useHttps].
+  ///
+  /// En HTTPS, le certificat présenté n'est accepté que si son empreinte
+  /// égale [MikroTikRouter.certFingerprint]. Sans empreinte enregistrée, il
+  /// n'est accepté que si [trustOnFirstUse] (relevé à l'ajout du routeur) ;
+  /// l'empreinte vue est alors exposée par [presentedFingerprint].
+  factory MikroTikRestClient.fromRouter(MikroTikRouter router, {bool trustOnFirstUse = false}) {
+    return MikroTikRestClient._(
+      ip: router.ip,
+      port: router.port,
+      username: router.username,
+      password: router.password,
+      useHttps: router.useHttps,
+      pinnedFingerprint: router.certFingerprint,
+      trustOnFirstUse: trustOnFirstUse,
+    );
+  }
+
+  MikroTikRestClient._({
+    required String ip,
+    required int port,
+    required String username,
+    required String password,
+    bool useHttps = false,
+    String? pinnedFingerprint,
+    bool trustOnFirstUse = false,
+  }) : _pinnedFingerprint = pinnedFingerprint,
+       _trustOnFirstUse = trustOnFirstUse,
+       _dio = Dio(
+         BaseOptions(
+           baseUrl: '${useHttps ? 'https' : 'http'}://$ip:$port/rest',
+           connectTimeout: const Duration(seconds: 10),
+           receiveTimeout: const Duration(seconds: 10),
+           headers: {
+             'Authorization': 'Basic ${base64Encode(utf8.encode('$username:$password'))}',
+             'Content-Type': 'application/json',
+             'Accept': 'application/json',
+           },
+         ),
+       ) {
+    if (useHttps) {
+      // Vérification pendant la poignée de main TLS, avant l'envoi de la
+      // requête (et donc du Basic Auth) — jamais via validateCertificate,
+      // appelé après coup.
+      _dio.httpClientAdapter = IOHttpClientAdapter(
+        createHttpClient: () => HttpClient()..badCertificateCallback = _acceptCertificate,
       );
+    }
+  }
 
   final Dio _dio;
+  final String? _pinnedFingerprint;
+  final bool _trustOnFirstUse;
+  String? _presentedFingerprint;
+  bool _certificateRejected = false;
+
+  /// Empreinte du certificat présenté par le routeur lors de la dernière
+  /// poignée de main HTTPS (renseignée si le certificat n'est pas reconnu
+  /// par Windows, cas normal d'un MikroTik auto-signé).
+  String? get presentedFingerprint => _presentedFingerprint;
+
+  /// SHA-256 du certificat DER, en hex minuscule.
+  static String fingerprintOf(List<int> der) => sha256.convert(der).toString();
+
+  bool _acceptCertificate(X509Certificate cert, String host, int port) {
+    final fingerprint = fingerprintOf(cert.der);
+    _presentedFingerprint = fingerprint;
+    final pinned = _pinnedFingerprint;
+    final accepted = pinned == null ? _trustOnFirstUse : fingerprint == pinned;
+    if (!accepted) _certificateRejected = true;
+    return accepted;
+  }
 
   /// Valide la connexion via GET /rest/system/identity.
   /// Lance [MikroTikException] si la connexion échoue.
@@ -72,6 +137,14 @@ class MikroTikRestClient {
   // ---------------------------------------------------------------------------
 
   MikroTikException _toMikroTikException(DioException e) {
+    if (_certificateRejected) {
+      return MikroTikException(
+        message: _pinnedFingerprint == null
+            ? 'Certificat du routeur non enregistré'
+            : 'Le certificat du routeur a changé',
+      );
+    }
+
     if (e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.receiveTimeout ||
         e.type == DioExceptionType.connectionError) {

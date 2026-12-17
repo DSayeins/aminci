@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:aminci/core/database/database_helper.dart';
+import 'package:aminci/core/security/dpapi_secret_cipher.dart';
 
 Future<List<String>> _routerColumns(Database db) async =>
     [for (final c in await db.rawQuery('PRAGMA table_info(routers)')) c['name'] as String]..sort();
@@ -39,5 +40,40 @@ void main() {
     );
     addTearDown(fresh.close);
     expect(await _routerColumns(upgraded), await _routerColumns(fresh));
+  });
+
+  group('migration 16 → 17', () {
+    const cipher = DpapiSecretCipher();
+    late Database db;
+
+    setUp(() async {
+      db = await databaseFactoryFfi.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(version: 16, onCreate: DatabaseHelper.createSchema),
+      );
+    });
+
+    tearDown(() => db.close());
+
+    Future<String> rawPassword() async => (await db.query('routers')).single['password'] as String;
+
+    test('chiffre les mots de passe existants', () async {
+      await db.insert('routers', {'name': 'R', 'ip': '1.1.1.1', 'port': 80, 'username': 'a', 'password': 'clair'});
+
+      await DatabaseHelper.upgradeSchema(db, 16, 17);
+
+      final stored = await rawPassword();
+      expect(stored, startsWith('dpapi:'));
+      expect(cipher.unprotect(stored), 'clair');
+    });
+
+    test('valeur déjà chiffrée inchangée', () async {
+      final already = cipher.protect('x');
+      await db.insert('routers', {'name': 'R', 'ip': '1.1.1.1', 'port': 80, 'username': 'a', 'password': already});
+
+      await DatabaseHelper.upgradeSchema(db, 16, 17);
+
+      expect(await rawPassword(), already);
+    });
   });
 }

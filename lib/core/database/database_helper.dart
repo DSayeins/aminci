@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'package:aminci/core/security/dpapi_secret_cipher.dart';
+
 /// Singleton d'accès à la base de données SQLite locale (Windows via sqflite_common_ffi).
 ///
 /// Toutes les couches data passent par [DatabaseHelper.instance] pour obtenir
@@ -12,7 +14,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._();
 
   static const _dbName = 'aminci.db';
-  static const _dbVersion = 16;
+  static const _dbVersion = 17;
 
   Database? _db;
 
@@ -153,6 +155,16 @@ class DatabaseHelper {
     if (oldVersion < 16) {
       await db.execute("ALTER TABLE routers ADD COLUMN use_https INTEGER NOT NULL DEFAULT 0");
       await db.execute("ALTER TABLE routers ADD COLUMN cert_fingerprint TEXT");
+    }
+    if (oldVersion < 17) {
+      // Chiffre les mots de passe routeurs encore en clair (DPAPI, portée
+      // compte Windows). Pas de changement de schéma.
+      const cipher = DpapiSecretCipher();
+      for (final row in await db.query('routers', columns: ['id', 'password'])) {
+        final password = row['password'] as String;
+        if (cipher.isProtected(password)) continue;
+        await db.update('routers', {'password': cipher.protect(password)}, where: 'id = ?', whereArgs: [row['id']]);
+      }
     }
   }
 

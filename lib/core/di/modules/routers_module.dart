@@ -11,7 +11,7 @@ import 'package:aminci/features/routers/domain/usecases/update_router.dart';
 import 'package:aminci/features/routers/presentation/bloc/routers_bloc.dart';
 
 void registerRoutersModule(GetIt sl) {
-  sl.registerLazySingleton<RouterLocalDatasource>(() => RouterLocalDatasourceImpl(sl()));
+  sl.registerLazySingleton<RouterLocalDatasource>(() => RouterLocalDatasourceImpl(sl(), sl()));
   sl.registerLazySingleton<RouterRemoteDatasource>(() => const RouterRemoteDatasourceImpl());
   sl.registerLazySingleton<RoutersRepository>(() => RoutersRepositoryImpl(sl(), sl()));
 

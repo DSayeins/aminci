@@ -10,6 +10,8 @@ import 'package:aminci/features/routers/data/datasources/router_local_datasource
 import 'package:aminci/features/routers/data/datasources/router_remote_datasource.dart';
 import 'package:aminci/features/routers/data/repositories/routers_repository_impl.dart';
 
+import '../../../helpers/fake_secret_cipher.dart';
+
 /// Base en mémoire avec le vrai schéma de [DatabaseHelper].
 Future<Database> _openRoutersDatabase() async {
   sqfliteFfiInit();
@@ -63,7 +65,7 @@ void main() {
   setUp(() async {
     db = await _openRoutersDatabase();
     remote = _FakeRemote();
-    repository = RoutersRepositoryImpl(RouterLocalDatasourceImpl(db), remote);
+    repository = RoutersRepositoryImpl(RouterLocalDatasourceImpl(db, const FakeSecretCipher()), remote);
   });
 
   tearDown(() => db.close());
@@ -110,7 +112,7 @@ void main() {
 
   test('create : échec de identify → MikroTikFailure, rien en base', () async {
     remote = _FakeRemote(error: const MikroTikException(message: 'Connexion impossible : refus'));
-    repository = RoutersRepositoryImpl(RouterLocalDatasourceImpl(db), remote);
+    repository = RoutersRepositoryImpl(RouterLocalDatasourceImpl(db, const FakeSecretCipher()), remote);
 
     final result = await repository.create(_router);
 
@@ -120,7 +122,7 @@ void main() {
 
   test('certificat reconnu par Windows → valeur system, plus de relevé en modification', () async {
     remote = _FakeRemote(systemTrusted: true);
-    repository = RoutersRepositoryImpl(RouterLocalDatasourceImpl(db), remote);
+    repository = RoutersRepositoryImpl(RouterLocalDatasourceImpl(db, const FakeSecretCipher()), remote);
 
     final saved = (await repository.create(_router.copyWith(useHttps: true))).getOrElse(() => throw StateError('Left'));
     expect((await stored(saved.id)).certFingerprint, MikroTikRouter.systemTrustedCert);

@@ -7,7 +7,7 @@ import 'package:aminci/features/setup/domain/usecases/create_setup.dart';
 import 'package:aminci/features/setup/presentation/bloc/setup_bloc.dart';
 
 void registerSetupModule(GetIt sl) {
-  sl.registerLazySingleton(() => SetupLocalDatasourceImpl(sl()));
+  sl.registerLazySingleton(() => SetupLocalDatasourceImpl(sl(), sl()));
   sl.registerLazySingleton<SetupRepository>(() => SetupRepositoryImpl(sl()));
   sl.registerFactory(() => CreateSetup(sl()));
   sl.registerFactory(() => SetupBloc(createSetup: sl()));

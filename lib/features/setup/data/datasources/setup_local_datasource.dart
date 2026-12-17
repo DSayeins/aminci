@@ -4,11 +4,13 @@ import 'package:aminci/core/error/exceptions.dart';
 import 'package:aminci/core/models/preference.dart';
 import 'package:aminci/core/models/router.dart';
 import 'package:aminci/core/models/user.dart';
+import 'package:aminci/core/security/secret_cipher.dart';
 
 class SetupLocalDatasourceImpl {
   final Database _db;
+  final SecretCipher _cipher;
 
-  const SetupLocalDatasourceImpl(this._db);
+  const SetupLocalDatasourceImpl(this._db, this._cipher);
 
   Future<void> create({required User user, required MikroTikRouter router, Preference? preference}) async {
     try {
@@ -18,7 +20,7 @@ class SetupLocalDatasourceImpl {
         // en clair) — on l'ajoute donc explicitement ici avant l'insertion.
         await txn.insert('users', {...user.toMap(), 'password': user.password});
 
-        await txn.insert('routers', router.toMap());
+        await txn.insert('routers', {...router.toMap(), 'password': _cipher.protect(router.password)});
 
         if (preference != null) {
           await txn.update('preferences', preference.toMap(), where: 'id = 1');

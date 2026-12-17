@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:aminci/core/enum/router_os_version.dart';
 import 'package:aminci/core/models/router.dart';
 import 'package:aminci/core/theme/app_colors.dart';
 import 'package:aminci/core/theme/app_spacing.dart';
@@ -58,7 +57,6 @@ class _AddRouterDialogState extends State<_AddRouterDialog> {
   final _usernameFocus = FocusNode();
   final _passwordFocus = FocusNode();
 
-  late RouterOsVersion _rosVersion = widget.router?.rosVersion ?? RouterOsVersion.v7;
   String? _error;
 
   bool get _isEditing => widget.router != null;
@@ -75,16 +73,6 @@ class _AddRouterDialogState extends State<_AddRouterDialog> {
     _usernameFocus.dispose();
     _passwordFocus.dispose();
     super.dispose();
-  }
-
-  void _onVersionChanged(RouterOsVersion? v) {
-    if (v == null) return;
-    setState(() {
-      _rosVersion = v;
-      _portController.text = v == RouterOsVersion.v7
-          ? MikroTikRouter.defaultRestPort.toString()
-          : MikroTikRouter.defaultPort.toString();
-    });
   }
 
   void _submit() {
@@ -109,7 +97,6 @@ class _AddRouterDialogState extends State<_AddRouterDialog> {
       port: port,
       username: username,
       password: password,
-      rosVersion: _rosVersion,
     );
 
     context.read<RoutersBloc>().add(_isEditing ? RouterUpdateRequested(router) : RouterAddRequested(router));
@@ -146,12 +133,6 @@ class _AddRouterDialogState extends State<_AddRouterDialog> {
                       autofocus: true,
                       nextFocus: _ipFocus,
                     ),
-                    const SizedBox(height: AppSpacing.gapLg),
-
-                    // Version RouterOS
-                    Text('Version RouterOS', style: AppTypography.labelMd.copyWith(color: AppColors.textSecondary)),
-                    const SizedBox(height: AppSpacing.gapSm),
-                    _RosVersionSelector(value: _rosVersion, enabled: !isLoading, onChanged: _onVersionChanged),
                     const SizedBox(height: AppSpacing.gapLg),
 
                     // IP + Port côte à côte
@@ -267,39 +248,6 @@ class _AddRouterDialogState extends State<_AddRouterDialog> {
           );
         },
       ),
-    );
-  }
-}
-
-// -----------------------------------------------------------------------------
-// Sélecteur de version RouterOS
-// -----------------------------------------------------------------------------
-
-class _RosVersionSelector extends StatelessWidget {
-  final RouterOsVersion value;
-  final bool enabled;
-  final ValueChanged<RouterOsVersion?> onChanged;
-
-  const _RosVersionSelector({
-    required this.value,
-    required this.enabled,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: RouterOsVersion.values.map((v) {
-        final selected = v == value;
-        return Padding(
-          padding: const EdgeInsets.only(right: AppSpacing.gapSm),
-          child: ChoiceChip(
-            label: Text(v.name.toUpperCase()),
-            selected: selected,
-            onSelected: enabled ? (_) => onChanged(v) : null,
-          ),
-        );
-      }).toList(),
     );
   }
 }

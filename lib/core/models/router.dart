@@ -20,9 +20,6 @@ class MikroTikRouter extends Equatable {
     this.rosVersion = RouterOsVersion.v7,
   });
 
-  /// Port par défaut pour RouterOS API TCP (v6).
-  static const int defaultPort = 8728;
-
   /// Port par défaut pour la REST API HTTP (v7+).
   static const int defaultRestPort = 80;
 
@@ -62,7 +59,7 @@ class MikroTikRouter extends Equatable {
       id: (map['id'] ?? 0) as int,
       name: (map['name'] ?? '') as String,
       ip: (map['ip'] ?? '') as String,
-      port: (map['port'] ?? defaultPort) as int,
+      port: (map['port'] ?? defaultRestPort) as int,
       username: (map['username'] ?? '') as String,
       password: (map['password'] ?? '') as String,
       rosVersion: RouterOsVersion.values.byName((map['ros_version'] ?? 'v7') as String),

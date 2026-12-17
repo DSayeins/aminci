@@ -9,9 +9,6 @@ import 'package:aminci/core/mikrotik/mikrotik_exception.dart';
 import 'package:aminci/core/models/router.dart';
 
 class MikroTikRestClient {
-  MikroTikRestClient({required String ip, required int port, required String username, required String password})
-    : this._(ip: ip, port: port, username: username, password: password);
-
   /// Seul point de construction à utiliser : HTTP ou HTTPS selon
   /// [MikroTikRouter.useHttps].
   ///

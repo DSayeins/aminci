@@ -56,4 +56,10 @@ void main() {
     expect(MikroTikRouter.defaultPortFor(false), 80);
     expect(MikroTikRouter.defaultPortFor(true), 443);
   });
+
+  test('portAfterProtocolChange bascule seulement les ports par défaut', () {
+    expect(MikroTikRouter.portAfterProtocolChange(80, true), 443);
+    expect(MikroTikRouter.portAfterProtocolChange(443, false), 80);
+    expect(MikroTikRouter.portAfterProtocolChange(8443, false), 8443);
+  });
 }

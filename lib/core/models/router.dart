@@ -37,6 +37,11 @@ class MikroTikRouter extends Equatable {
 
   static int defaultPortFor(bool useHttps) => useHttps ? defaultHttpsPort : defaultRestPort;
 
+  /// Port à proposer quand on bascule vers [useHttps] : ne change que si le
+  /// port actuel est le port par défaut de l'autre protocole.
+  static int portAfterProtocolChange(int currentPort, bool useHttps) =>
+      currentPort == defaultPortFor(!useHttps) ? defaultPortFor(useHttps) : currentPort;
+
   MikroTikRouter copyWith({
     int? id,
     String? name,

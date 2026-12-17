@@ -7,6 +7,7 @@ import 'package:aminci/core/theme/app_colors.dart';
 import 'package:aminci/core/theme/app_spacing.dart';
 import 'package:aminci/core/theme/app_typography.dart';
 import 'package:aminci/features/routers/presentation/bloc/routers_bloc.dart';
+import 'package:aminci/features/routers/presentation/widgets/router_certificate_section.dart';
 import 'package:aminci/shared/widgets/app_text_field.dart';
 
 /// Ouvre le dialog d'ajout de routeur et attend sa fermeture.
@@ -57,6 +58,8 @@ class _AddRouterDialogState extends State<_AddRouterDialog> {
   final _usernameFocus = FocusNode();
   final _passwordFocus = FocusNode();
 
+  late bool _useHttps = widget.router?.useHttps ?? false;
+  late String? _certFingerprint = widget.router?.certFingerprint;
   String? _error;
 
   bool get _isEditing => widget.router != null;
@@ -73,6 +76,17 @@ class _AddRouterDialogState extends State<_AddRouterDialog> {
     _usernameFocus.dispose();
     _passwordFocus.dispose();
     super.dispose();
+  }
+
+  void _onHttpsChanged(bool value) {
+    setState(() {
+      _useHttps = value;
+      // Décocher HTTPS oublie le certificat : il sera relevé de nouveau au
+      // prochain passage en HTTPS.
+      if (!value) _certFingerprint = null;
+      final port = int.tryParse(_portController.text.trim());
+      if (port != null) _portController.text = MikroTikRouter.portAfterProtocolChange(port, value).toString();
+    });
   }
 
   void _submit() {
@@ -97,6 +111,8 @@ class _AddRouterDialogState extends State<_AddRouterDialog> {
       port: port,
       username: username,
       password: password,
+      useHttps: _useHttps,
+      certFingerprint: _certFingerprint,
     );
 
     context.read<RoutersBloc>().add(_isEditing ? RouterUpdateRequested(router) : RouterAddRequested(router));
@@ -133,6 +149,19 @@ class _AddRouterDialogState extends State<_AddRouterDialog> {
                       autofocus: true,
                       nextFocus: _ipFocus,
                     ),
+                    const SizedBox(height: AppSpacing.gapSm),
+
+                    SwitchListTile(
+                      title: const Text('Connexion HTTPS'),
+                      contentPadding: EdgeInsets.zero,
+                      value: _useHttps,
+                      onChanged: isLoading ? null : _onHttpsChanged,
+                    ),
+                    if (_isEditing && _useHttps && _certFingerprint != null)
+                      RouterCertificateSection(
+                        fingerprint: _certFingerprint!,
+                        onForget: isLoading ? null : () => setState(() => _certFingerprint = null),
+                      ),
                     const SizedBox(height: AppSpacing.gapLg),
 
                     // IP + Port côte à côte

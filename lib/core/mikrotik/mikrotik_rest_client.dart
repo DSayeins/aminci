@@ -63,22 +63,30 @@ class MikroTikRestClient {
   final Dio _dio;
   final String? _pinnedFingerprint;
   final bool _trustOnFirstUse;
-  String? _presentedFingerprint;
+  final List<String> _presentedFingerprints = [];
   bool _certificateRejected = false;
 
   /// Empreinte du certificat présenté par le routeur lors de la dernière
   /// poignée de main HTTPS (renseignée si le certificat n'est pas reconnu
   /// par Windows, cas normal d'un MikroTik auto-signé).
-  String? get presentedFingerprint => _presentedFingerprint;
+  ///
+  /// Le callback est appelé une fois par certificat en erreur de la chaîne
+  /// (ex. CA locale puis certificat du routeur) : toutes les empreintes vues
+  /// sont retenues, séparées par des virgules, pour être comparées en bloc.
+  String? get presentedFingerprint => _presentedFingerprints.isEmpty ? null : _presentedFingerprints.join(',');
 
   /// SHA-256 du certificat DER, en hex minuscule.
   static String fingerprintOf(List<int> der) => sha256.convert(der).toString();
 
+  /// Vrai si [presented] fait partie des empreintes retenues [pinned]
+  /// (une ou plusieurs, séparées par des virgules).
+  static bool pinMatches(String pinned, String presented) => pinned.split(',').contains(presented);
+
   bool _acceptCertificate(X509Certificate cert, String host, int port) {
     final fingerprint = fingerprintOf(cert.der);
-    _presentedFingerprint = fingerprint;
+    if (!_presentedFingerprints.contains(fingerprint)) _presentedFingerprints.add(fingerprint);
     final pinned = _pinnedFingerprint;
-    final accepted = pinned == null ? _trustOnFirstUse : fingerprint == pinned;
+    final accepted = pinned == null ? _trustOnFirstUse : pinMatches(pinned, fingerprint);
     if (!accepted) _certificateRejected = true;
     return accepted;
   }
@@ -139,6 +147,15 @@ class MikroTikRestClient {
         message: _pinnedFingerprint == null
             ? 'Certificat du routeur non enregistré'
             : 'Le certificat du routeur a changé',
+      );
+    }
+
+    // Dio ne classe en connectionError que les SocketException : un échec de
+    // poignée de main TLS (port qui parle HTTP, connexion coupée…) arriverait
+    // sinon en « Erreur inconnue ».
+    if (e.error is TlsException) {
+      return MikroTikException(
+        message: 'Connexion HTTPS impossible : vérifiez le port et le service www-ssl du routeur (${e.error})',
       );
     }
 

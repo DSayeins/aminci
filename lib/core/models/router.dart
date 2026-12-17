@@ -13,8 +13,10 @@ class MikroTikRouter extends Equatable {
   /// Connexion via le service RouterOS `www-ssl` plutôt que `www`.
   final bool useHttps;
 
-  /// Empreinte SHA-256 (hex minuscule) du certificat retenu à la première
-  /// connexion HTTPS ; `null` tant qu'aucun certificat n'a été accepté.
+  /// Empreinte(s) SHA-256 (hex minuscule) des certificats retenus à la
+  /// première connexion HTTPS, séparées par des virgules quand le routeur
+  /// présente une chaîne (CA locale + certificat) ; `null` tant qu'aucun
+  /// certificat n'a été accepté.
   final String? certFingerprint;
 
   const MikroTikRouter({

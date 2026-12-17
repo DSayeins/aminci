@@ -123,4 +123,21 @@ void main() {
   test('fingerprintOf : SHA-256 hex minuscule', () {
     expect(MikroTikRestClient.fingerprintOf(utf8.encode('abc')), sha256.convert(utf8.encode('abc')).toString());
   });
+
+  test('https vers un serveur qui parle HTTP : message HTTPS explicite', () async {
+    final client = MikroTikRestClient.fromRouter(_router(httpServer.port, https: true, fingerprint: '00' * 32));
+    addTearDown(client.close);
+
+    await expectLater(client.get('/system/identity'), _mikrotikError(startsWith('Connexion HTTPS impossible')));
+  });
+
+  test('pinMatches : accepte toute empreinte de la chaîne retenue', () {
+    final leaf = 'aa' * 32;
+    final ca = 'bb' * 32;
+
+    expect(MikroTikRestClient.pinMatches('$leaf,$ca', ca), isTrue);
+    expect(MikroTikRestClient.pinMatches('$leaf,$ca', leaf), isTrue);
+    expect(MikroTikRestClient.pinMatches(leaf, leaf), isTrue);
+    expect(MikroTikRestClient.pinMatches('$leaf,$ca', 'cc' * 32), isFalse);
+  });
 }

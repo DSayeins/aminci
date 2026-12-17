@@ -41,7 +41,10 @@ class SidebarAccountFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocListener<LogoutBloc, LogoutState>(
       listener: (context, state) {
-        if (state is LogoutSuccess) context.go('/login');
+        if (state is LogoutSuccess) {
+          context.read<LoginBloc>().add(const LoginSessionCleared());
+          context.go('/login');
+        }
       },
       child: BlocBuilder<LoginBloc, LoginState>(
         builder: (context, state) {

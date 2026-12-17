@@ -1,6 +1,7 @@
 import 'package:aminci/features/login/presentation/bloc/login_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:aminci/core/di/service_locator.dart';
 import 'package:aminci/core/router/app_router.dart';
@@ -29,11 +30,15 @@ void main() async {
 
   await setupServiceLocator();
 
+  // Instance unique partagée entre l'arbre de widgets et la garde du routeur.
+  final loginBloc = sl<LoginBloc>();
+  final router = createAppRouter(loginBloc);
+
   runApp(
     MultiBlocProvider(
       providers: [
         BlocProvider<LaunchBloc>(create: (_) => sl<LaunchBloc>()),
-        BlocProvider<LoginBloc>(create: (_) => sl<LoginBloc>()),
+        BlocProvider<LoginBloc>.value(value: loginBloc),
         BlocProvider<LogoutBloc>(create: (_) => sl<LogoutBloc>()),
         BlocProvider<SetupBloc>(create: (_) => sl<SetupBloc>()),
         BlocProvider<RoutersBloc>(create: (_) => sl<RoutersBloc>()..add(const RoutersLoadRequested())),
@@ -42,13 +47,15 @@ void main() async {
         BlocProvider<ActiveSessionsBloc>(create: (_) => sl<ActiveSessionsBloc>()),
         BlocProvider<DashboardBloc>(create: (_) => sl<DashboardBloc>()),
       ],
-      child: const AminciApp(),
+      child: AminciApp(router: router),
     ),
   );
 }
 
 class AminciApp extends StatelessWidget {
-  const AminciApp({super.key});
+  const AminciApp({super.key, required this.router});
+
+  final GoRouter router;
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +65,7 @@ class AminciApp extends StatelessWidget {
       theme: AppTheme.light,
       darkTheme: AppThemeDark.dark,
       themeMode: ThemeMode.light,
-      routerConfig: appRouter,
+      routerConfig: router,
     );
   }
 }

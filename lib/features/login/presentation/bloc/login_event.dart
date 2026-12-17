@@ -28,3 +28,9 @@ final class LoginSessionRestored extends LoginEvent {
   @override
   List<Object> get props => [user];
 }
+
+/// Session fermée (voir [LogoutBloc]) — remet l'état à [LoginInitial] pour
+/// que la garde de navigation cesse de considérer l'utilisateur connecté.
+final class LoginSessionCleared extends LoginEvent {
+  const LoginSessionCleared();
+}

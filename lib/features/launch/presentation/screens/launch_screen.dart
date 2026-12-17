@@ -22,20 +22,28 @@ class _LaunchScreenState extends State<LaunchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<LaunchBloc, LaunchState>(
-      listener: (context, state) {
-        if (state is LaunchFirstTime) context.go('/setup');
-        if (state is LaunchAuthenticated) {
-          // Réhydrate LoginBloc — la session vient d'être restaurée depuis la
-          // DB, pas d'un login fraîchement effectué dans cette session app.
-          context.read<LoginBloc>().add(LoginSessionRestored(state.user));
-          // Le routeur sélectionné n'est jamais persisté (RoutersBloc repart
-          // à zéro à chaque lancement) — il faut toujours repasser par le
-          // choix du routeur, même avec une session restaurée.
-          context.go('/routers');
-        }
-        if (state is LaunchUnauthenticated) context.go('/login');
-      },
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<LaunchBloc, LaunchState>(
+          listener: (context, state) {
+            if (state is LaunchFirstTime) context.go('/setup');
+            // Réhydrate LoginBloc — la session vient d'être restaurée depuis
+            // la DB, pas d'un login fraîchement effectué dans cette session
+            // app. La navigation attend LoginAuthenticated (listener suivant) :
+            // la garde du routeur refuserait /routers avant cet état.
+            if (state is LaunchAuthenticated) context.read<LoginBloc>().add(LoginSessionRestored(state.user));
+            if (state is LaunchUnauthenticated) context.go('/login');
+          },
+        ),
+        BlocListener<LoginBloc, LoginState>(
+          listener: (context, state) {
+            // Le routeur sélectionné n'est jamais persisté (RoutersBloc repart
+            // à zéro à chaque lancement) — il faut toujours repasser par le
+            // choix du routeur, même avec une session restaurée.
+            if (state is LoginAuthenticated) context.go('/routers');
+          },
+        ),
+      ],
       child: BlocBuilder<LaunchBloc, LaunchState>(
         builder: (context, state) {
           if (state is LaunchError) {

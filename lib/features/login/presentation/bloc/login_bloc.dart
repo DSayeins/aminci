@@ -13,6 +13,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
   LoginBloc({required Login login}) : _login = login, super(LoginInitial()) {
     on<LoginRequested>(_onLoginRequested);
     on<LoginSessionRestored>((event, emit) => emit(LoginAuthenticated(event.user)));
+    on<LoginSessionCleared>((event, emit) => emit(LoginInitial()));
   }
 
   Future<void> _onLoginRequested(LoginRequested event, Emitter<LoginState> emit) async {

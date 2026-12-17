@@ -76,10 +76,9 @@ Future<_RecordingRepository> _openEditDialog(WidgetTester tester) async {
   return repository;
 }
 
-String _portText(WidgetTester tester) {
-  final field = tester.widgetList<TextField>(find.byType(TextField)).firstWhere((f) => f.decoration?.hintText == '80');
-  return field.controller!.text;
-}
+TextField _portField(WidgetTester tester) => tester.widget<TextField>(find.byKey(const Key('router-port-field')));
+
+String _portText(WidgetTester tester) => _portField(tester).controller!.text;
 
 void main() {
   testWidgets('routeur HTTPS en modification : empreinte affichée', (tester) async {
@@ -111,5 +110,15 @@ void main() {
 
     expect(repository.submitted?.useHttps, isTrue);
     expect(repository.submitted?.certFingerprint, isNull);
+  });
+
+  testWidgets("l'indication du port suit le protocole", (tester) async {
+    await _openEditDialog(tester);
+    expect(_portField(tester).decoration?.hintText, '443');
+
+    await tester.tap(find.text('Connexion HTTPS'));
+    await tester.pump();
+
+    expect(_portField(tester).decoration?.hintText, '80');
   });
 }

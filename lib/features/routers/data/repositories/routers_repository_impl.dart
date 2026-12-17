@@ -22,7 +22,10 @@ class RoutersRepositoryImpl implements RoutersRepository {
   /// enregistre celle du certificat vu (première connexion).
   @override
   Future<Either<Failure, MikroTikRouter>> create(MikroTikRouter router) {
-    return ErrorMapper.guard(() async => _local.addRouter(await _identified(router)));
+    return ErrorMapper.guard(
+      () async => _local.addRouter(await _identified(router)),
+      fallbackMessage: "Impossible d'ajouter le routeur",
+    );
   }
 
   /// Ne contacte le routeur que s'il faut relever une empreinte (passage en
@@ -32,12 +35,12 @@ class RoutersRepositoryImpl implements RoutersRepository {
     return ErrorMapper.guard(() async {
       final toSave = _needsFingerprint(router) ? await _identified(router) : router;
       return _local.updateRouter(toSave);
-    });
+    }, fallbackMessage: 'Impossible de modifier le routeur');
   }
 
   @override
   Future<Either<Failure, void>> delete(int id) {
-    return ErrorMapper.guard(() => _local.deleteRouter(id));
+    return ErrorMapper.guard(() => _local.deleteRouter(id), fallbackMessage: 'Impossible de supprimer le routeur');
   }
 
   @override
@@ -49,6 +52,8 @@ class RoutersRepositoryImpl implements RoutersRepository {
 
   Future<MikroTikRouter> _identified(MikroTikRouter router) async {
     final result = await _remote.identify(router);
-    return _needsFingerprint(router) ? router.copyWith(certFingerprint: result.fingerprint) : router;
+    if (!_needsFingerprint(router)) return router;
+    // Pas d'empreinte relevée = certificat reconnu par Windows.
+    return router.copyWith(certFingerprint: result.fingerprint ?? MikroTikRouter.systemTrustedCert);
   }
 }

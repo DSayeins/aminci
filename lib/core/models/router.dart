@@ -37,6 +37,11 @@ class MikroTikRouter extends Equatable {
   /// Port par défaut du service `www-ssl`.
   static const int defaultHttpsPort = 443;
 
+  /// Valeur de [certFingerprint] quand le certificat est reconnu par Windows :
+  /// aucune empreinte relevée, mais plus rien à relever en modification. Un
+  /// certificat non reconnu présenté ensuite est refusé comme « changé ».
+  static const String systemTrustedCert = 'system';
+
   static int defaultPortFor(bool useHttps) => useHttps ? defaultHttpsPort : defaultRestPort;
 
   /// Port à proposer quand on bascule vers [useHttps] : ne change que si le

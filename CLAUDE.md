@@ -125,9 +125,14 @@ Current version: **16**.
 
 To add columns or tables:
 1. Bump `_dbVersion`
-2. Add an `if (oldVersion < N)` block in `_onUpgrade` with the `ALTER
+2. Add an `if (oldVersion < N)` block in `upgradeSchema` with the `ALTER
    TABLE`/`CREATE TABLE` statements
-3. Update `_onCreate` to match (fresh installs skip `_onUpgrade` entirely)
+3. Update `createSchema` to match (fresh installs skip `upgradeSchema` entirely)
+4. Cover the step in `test/core/database/database_helper_test.dart`: run
+   `DatabaseHelper.upgradeSchema(db, N - 1, N)` on the old table and compare
+   its columns with a fresh `createSchema` database. Tests that need tables
+   should open an in-memory database with `onCreate: DatabaseHelper.createSchema`
+   rather than copying DDL.
 
 Single-row config tables (`active_session`, `app_state`, `preferences`) use
 `id INTEGER PRIMARY KEY CHECK(id = 1)` and are seeded with one row at creation

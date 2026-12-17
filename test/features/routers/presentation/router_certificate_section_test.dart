@@ -28,4 +28,24 @@ void main() {
 
     expect(forgotten, 1);
   });
+
+  testWidgets('certificat reconnu par Windows : libellé dédié', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: RouterCertificateSection(fingerprint: 'system', onForget: null)),
+      ),
+    );
+
+    expect(find.text('Certificat : reconnu par Windows'), findsOneWidget);
+  });
+
+  testWidgets('empreinte trop courte : affichée telle quelle sans planter', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: RouterCertificateSection(fingerprint: 'abc', onForget: null)),
+      ),
+    );
+
+    expect(find.text('Certificat : ABC'), findsOneWidget);
+  });
 }

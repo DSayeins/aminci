@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Singleton d'accès à la base de données SQLite locale (Windows via sqflite_common_ffi).
@@ -35,8 +36,8 @@ class DatabaseHelper {
       path,
       options: OpenDatabaseOptions(
         version: _dbVersion,
-        onCreate: _onCreate,
-        onUpgrade: _onUpgrade,
+        onCreate: createSchema,
+        onUpgrade: upgradeSchema,
         onConfigure: _onConfigure,
       ),
     );
@@ -50,7 +51,9 @@ class DatabaseHelper {
     return dir.path;
   }
 
-  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+  /// Migrations successives ; exposé pour les tests de migration.
+  @visibleForTesting
+  static Future<void> upgradeSchema(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
       await db.execute("ALTER TABLE routers ADD COLUMN ros_version TEXT NOT NULL DEFAULT 'v7'");
     }
@@ -161,7 +164,10 @@ class DatabaseHelper {
   // Schéma — version 1
   // ---------------------------------------------------------------------------
 
-  Future<void> _onCreate(Database db, int version) async {
+  /// Schéma complet d'une installation neuve ; exposé pour que les tests
+  /// utilisent le vrai schéma plutôt qu'une copie du DDL.
+  @visibleForTesting
+  static Future<void> createSchema(Database db, int version) async {
     final batch = db.batch();
 
     // -- Utilisateurs locaux (Admin / Opérateur) ------------------------------

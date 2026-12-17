@@ -187,6 +187,7 @@ class _AddRouterDialogState extends State<_AddRouterDialog> {
                               Text('Port', style: AppTypography.labelMd.copyWith(color: AppColors.textSecondary)),
                               const SizedBox(height: AppSpacing.gapSm),
                               TextField(
+                                key: const Key('router-port-field'),
                                 controller: _portController,
                                 focusNode: _portFocus,
                                 enabled: !isLoading,
@@ -195,8 +196,8 @@ class _AddRouterDialogState extends State<_AddRouterDialog> {
                                 onSubmitted: (_) => _usernameFocus.requestFocus(),
                                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                                 style: AppTypography.input.copyWith(color: AppColors.textPrimary),
-                                decoration: const InputDecoration(
-                                  hintText: '80',
+                                decoration: InputDecoration(
+                                  hintText: '${MikroTikRouter.defaultPortFor(_useHttps)}',
                                   fillColor: AppColors.bgPage,
                                 ),
                               ),

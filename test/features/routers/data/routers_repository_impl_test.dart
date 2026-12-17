@@ -1,6 +1,8 @@
+import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'package:aminci/core/database/database_helper.dart';
 import 'package:aminci/core/error/failures.dart';
 import 'package:aminci/core/mikrotik/mikrotik_exception.dart';
 import 'package:aminci/core/models/router.dart';
@@ -8,43 +10,46 @@ import 'package:aminci/features/routers/data/datasources/router_local_datasource
 import 'package:aminci/features/routers/data/datasources/router_remote_datasource.dart';
 import 'package:aminci/features/routers/data/repositories/routers_repository_impl.dart';
 
-/// Table `routers` — DDL recopié de `DatabaseHelper._onCreate` (v16), à
-/// garder synchronisé.
+/// Base en mémoire avec le vrai schéma de [DatabaseHelper].
 Future<Database> _openRoutersDatabase() async {
   sqfliteFfiInit();
-  final db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
-  await db.execute('''
-    CREATE TABLE routers (
-      id               INTEGER PRIMARY KEY AUTOINCREMENT,
-      name             TEXT    NOT NULL,
-      ip               TEXT    NOT NULL,
-      port             INTEGER NOT NULL DEFAULT 8728,
-      username         TEXT    NOT NULL,
-      password         TEXT    NOT NULL,
-      ros_version      TEXT    NOT NULL DEFAULT 'v7',
-      use_https        INTEGER NOT NULL DEFAULT 0,
-      cert_fingerprint TEXT,
-      created_at       INTEGER NOT NULL DEFAULT (strftime('%s', 'now'))
-    )
-  ''');
-  return db;
+  return databaseFactoryFfi.openDatabase(
+    inMemoryDatabasePath,
+    options: OpenDatabaseOptions(version: 16, onCreate: DatabaseHelper.createSchema),
+  );
 }
 
 final _relevee = 'cd' * 32;
 
 /// Remplace uniquement le réseau : compte les appels et renvoie une empreinte
 /// fixe (ou lève l'erreur fournie).
+/// Datasource locale qui échoue de façon imprévue (hors StorageException).
+class _BrokenLocal implements RouterLocalDatasource {
+  @override
+  Future<List<MikroTikRouter>> getRouters() => throw StateError('boom');
+  @override
+  Future<MikroTikRouter> addRouter(MikroTikRouter router) => throw StateError('boom');
+  @override
+  Future<MikroTikRouter> updateRouter(MikroTikRouter router) => throw StateError('boom');
+  @override
+  Future<void> deleteRouter(int id) => throw StateError('boom');
+}
+
 class _FakeRemote implements RouterRemoteDatasource {
-  _FakeRemote({this.error});
+  _FakeRemote({this.error, this.systemTrusted = false});
 
   final Exception? error;
+
+  /// Simule un certificat reconnu par Windows : le callback n'est pas appelé,
+  /// aucune empreinte n'est relevée.
+  final bool systemTrusted;
   int calls = 0;
 
   @override
   Future<({String identity, String? fingerprint})> identify(MikroTikRouter router) async {
     calls++;
     if (error != null) throw error!;
-    return (identity: 'R', fingerprint: router.useHttps ? _relevee : null);
+    return (identity: 'R', fingerprint: router.useHttps && !systemTrusted ? _relevee : null);
   }
 }
 
@@ -111,5 +116,25 @@ void main() {
 
     expect(result.fold((f) => f, (_) => null), isA<MikroTikFailure>());
     expect(await db.query('routers'), isEmpty);
+  });
+
+  test('certificat reconnu par Windows → valeur system, plus de relevé en modification', () async {
+    remote = _FakeRemote(systemTrusted: true);
+    repository = RoutersRepositoryImpl(RouterLocalDatasourceImpl(db), remote);
+
+    final saved = (await repository.create(_router.copyWith(useHttps: true))).getOrElse(() => throw StateError('Left'));
+    expect((await stored(saved.id)).certFingerprint, MikroTikRouter.systemTrustedCert);
+
+    await repository.update((await stored(saved.id)).copyWith(name: 'Renommé'));
+    expect(remote.calls, 1);
+  });
+
+  test('erreur imprévue → messages de repli explicites', () async {
+    repository = RoutersRepositoryImpl(_BrokenLocal(), remote);
+    String message(Either<Failure, Object?> r) => r.fold((f) => f.message, (_) => '');
+
+    expect(message(await repository.create(_router)), "Impossible d'ajouter le routeur");
+    expect(message(await repository.update(_router)), 'Impossible de modifier le routeur');
+    expect(message(await repository.delete(1)), 'Impossible de supprimer le routeur');
   });
 }

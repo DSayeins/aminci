@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:aminci/core/models/router.dart';
 import 'package:aminci/core/theme/app_colors.dart';
 import 'package:aminci/core/theme/app_spacing.dart';
 import 'package:aminci/core/theme/app_typography.dart';
@@ -15,6 +16,9 @@ class RouterCertificateSection extends StatelessWidget {
 
   /// 8 premiers octets en majuscules, séparés par `:`.
   String get _short {
+    if (fingerprint == MikroTikRouter.systemTrustedCert) return 'reconnu par Windows';
+    // Donnée inattendue (trop courte) : affichée telle quelle.
+    if (fingerprint.length < 16) return fingerprint.toUpperCase();
     final head = fingerprint.substring(0, 16).toUpperCase();
     final pairs = [for (var i = 0; i < head.length; i += 2) head.substring(i, i + 2)];
     return '${pairs.join(':')}…';

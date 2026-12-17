@@ -140,4 +140,19 @@ void main() {
     expect(MikroTikRestClient.pinMatches(leaf, leaf), isTrue);
     expect(MikroTikRestClient.pinMatches('$leaf,$ca', 'cc' * 32), isFalse);
   });
+
+  test("après un refus de certificat, une erreur suivante n'est pas prise pour un problème de certificat", () async {
+    final context = SecurityContext()
+      ..useCertificateChain(_certPath)
+      ..usePrivateKey(_keyPath);
+    final server = await HttpServer.bindSecure('127.0.0.1', 0, context);
+    _serveIdentity(server);
+    final client = MikroTikRestClient.fromRouter(_router(server.port, https: true, fingerprint: '00' * 32));
+    addTearDown(client.close);
+
+    await expectLater(client.get('/system/identity'), _mikrotikError('Le certificat du routeur a changé'));
+    await server.close(force: true);
+
+    await expectLater(client.get('/system/identity'), _mikrotikError(startsWith('Connexion impossible')));
+  });
 }

@@ -100,6 +100,7 @@ class MikroTikRestClient {
   /// [query] applique un filtre RouterOS côté serveur (égalité stricte par
   /// propriété, ex: `{'profile': 'default'}` → `?profile=default`).
   Future<List<Map<String, dynamic>>> get(String path, {Map<String, dynamic>? query}) async {
+    _certificateRejected = false;
     try {
       final response = await _dio.get<dynamic>(path, queryParameters: query);
       final data = response.data;
@@ -112,6 +113,7 @@ class MikroTikRestClient {
   }
 
   Future<Map<String, dynamic>> put(String path, Map<String, dynamic> body) async {
+    _certificateRejected = false;
     try {
       final response = await _dio.put<dynamic>(path, data: body);
       return (response.data as Map<String, dynamic>?) ?? {};
@@ -121,6 +123,7 @@ class MikroTikRestClient {
   }
 
   Future<Map<String, dynamic>> patch(String path, Map<String, dynamic> body) async {
+    _certificateRejected = false;
     try {
       final response = await _dio.patch<dynamic>(path, data: body);
       return (response.data as Map<String, dynamic>?) ?? {};
@@ -130,6 +133,7 @@ class MikroTikRestClient {
   }
 
   Future<void> delete(String path) async {
+    _certificateRejected = false;
     try {
       await _dio.delete<dynamic>(path);
     } on DioException catch (e) {

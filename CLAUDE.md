@@ -33,21 +33,31 @@ main() → setupServiceLocator() → LaunchScreen
   → LaunchBloc.add(LaunchStarted) → Initialize usecase
      → LaunchFirstTime        → /setup   (no admin account yet)
      → LaunchAuthenticated(user) → dispatches LoginSessionRestored(user)
-                                    to LoginBloc, then → /dashboard
+                                    to LoginBloc; once LoginBloc emits
+                                    LoginAuthenticated → /routers
      → LaunchUnauthenticated  → /login
 ```
 
 `LaunchAuthenticated` carries the resumed `User` (read from the `active_session` +
 `users` join). `LaunchScreen` must feed that user into `LoginBloc` via
-`LoginSessionRestored` **before** navigating — `AppShell` and the rest of the
-authenticated UI read the current user from `LoginBloc`'s state
-(`LoginAuthenticated`), never by querying the database themselves. Skipping the
-`LoginSessionRestored` dispatch bounces the user straight back to `/login` even
-with a valid session.
+`LoginSessionRestored` and navigate only from a `BlocListener<LoginBloc>` on
+`LoginAuthenticated` — never right after dispatching, since the event is
+processed asynchronously and the auth guard would still see the user as logged
+out and redirect to `/login`. `AppShell` and the rest of the authenticated UI
+read the current user from `LoginBloc`'s state (`LoginAuthenticated`), never by
+querying the database themselves. The selected router is not persisted, so a
+restored session always goes through `/routers` first.
 
-Routing is declarative `go_router` (`lib/core/router/app_router.dart`); pages
-under `/dashboard`, `/sessions`, `/profiles`, `/history` live inside a
-`ShellRoute` wrapping `AppShell` (sidebar + topbar + page content).
+Routing is declarative `go_router`, built by `createAppRouter(loginBloc)` in
+`lib/core/router/app_router.dart`. Its `redirect` is the auth guard: any route
+other than `/launch`, `/setup`, `/login` redirects to `/login` unless
+`LoginBloc`'s state is `LoginAuthenticated`, and `refreshListenable` re-runs the
+guard on every `LoginBloc` state change. On logout, `SidebarAccountFooter`
+dispatches `LoginSessionCleared` (resets `LoginBloc` to `LoginInitial`) on
+`LogoutSuccess` — without it the guard would still let the user through.
+Pages under `/dashboard`, `/sessions`, `/profiles`, `/history` live inside a
+`ShellRoute` wrapping `AppShell` (sidebar + topbar + page content); `/routers`
+and `/hotspots` are guarded but outside the shell.
 
 ---
 
@@ -100,6 +110,10 @@ Every BLoC must also be added to the `MultiBlocProvider` in
 [`lib/main.dart`](lib/main.dart) to be reachable via `context.read<>()` /
 `context.watch<>()`. A BLoC registered only in `service_locator.dart` but
 absent from `main.dart` throws `ProviderNotFoundException` at first use.
+`LoginBloc` is the exception to `create: (_) => sl<X>()`: `main()` resolves a
+single instance, passes it to `createAppRouter` and provides it with
+`BlocProvider.value`, so the router guard and the widget tree share the same
+instance.
 
 ---
 

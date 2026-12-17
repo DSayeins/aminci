@@ -20,4 +20,40 @@ void main() {
     expect(text, contains('192.168.88.1'));
     expect(text, contains('admin'));
   });
+
+  test('toMap / fromMap conservent useHttps et certFingerprint', () {
+    final r = router.copyWith(useHttps: true, certFingerprint: 'ab' * 32);
+    final back = MikroTikRouter.fromMap({...r.toMap(), 'id': 1});
+
+    expect(back.useHttps, isTrue);
+    expect(back.certFingerprint, 'ab' * 32);
+  });
+
+  test('fromMap sans les nouvelles colonnes → HTTP sans empreinte', () {
+    final back = MikroTikRouter.fromMap({
+      'id': 1,
+      'name': 'S',
+      'ip': '1.1.1.1',
+      'port': 80,
+      'username': 'a',
+      'password': 'p',
+    });
+
+    expect(back.useHttps, isFalse);
+    expect(back.certFingerprint, isNull);
+  });
+
+  test("useHttps et certFingerprint participent à l'égalité", () {
+    expect(router.copyWith(useHttps: true), isNot(router));
+    expect(router.copyWith(certFingerprint: 'x'), isNot(router));
+  });
+
+  test("clearCertFingerprint remet l'empreinte à null", () {
+    expect(router.copyWith(certFingerprint: 'x').copyWith(clearCertFingerprint: true).certFingerprint, isNull);
+  });
+
+  test('defaultPortFor', () {
+    expect(MikroTikRouter.defaultPortFor(false), 80);
+    expect(MikroTikRouter.defaultPortFor(true), 443);
+  });
 }

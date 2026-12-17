@@ -121,7 +121,7 @@ instance.
 
 `DatabaseHelper` is in
 [`lib/core/database/database_helper.dart`](lib/core/database/database_helper.dart).
-Current version: **15**.
+Current version: **16**.
 
 To add columns or tables:
 1. Bump `_dbVersion`

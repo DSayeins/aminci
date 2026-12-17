@@ -11,7 +11,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._();
 
   static const _dbName = 'aminci.db';
-  static const _dbVersion = 15;
+  static const _dbVersion = 16;
 
   Database? _db;
 
@@ -147,6 +147,10 @@ class DatabaseHelper {
     if (oldVersion < 15) {
       await db.execute("ALTER TABLE vouchers ADD COLUMN expires_at INTEGER");
     }
+    if (oldVersion < 16) {
+      await db.execute("ALTER TABLE routers ADD COLUMN use_https INTEGER NOT NULL DEFAULT 0");
+      await db.execute("ALTER TABLE routers ADD COLUMN cert_fingerprint TEXT");
+    }
   }
 
   Future<void> _onConfigure(Database db) async {
@@ -192,6 +196,8 @@ class DatabaseHelper {
         username    TEXT    NOT NULL,
         password    TEXT    NOT NULL,
         ros_version TEXT    NOT NULL DEFAULT 'v7',
+        use_https        INTEGER NOT NULL DEFAULT 0,
+        cert_fingerprint TEXT,
         created_at  INTEGER NOT NULL DEFAULT (strftime('%s', 'now'))
       )
     ''');

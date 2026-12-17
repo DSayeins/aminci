@@ -10,6 +10,13 @@ class MikroTikRouter extends Equatable {
   final String password;
   final RouterOsVersion rosVersion;
 
+  /// Connexion via le service RouterOS `www-ssl` plutôt que `www`.
+  final bool useHttps;
+
+  /// Empreinte SHA-256 (hex minuscule) du certificat retenu à la première
+  /// connexion HTTPS ; `null` tant qu'aucun certificat n'a été accepté.
+  final String? certFingerprint;
+
   const MikroTikRouter({
     required this.id,
     required this.name,
@@ -18,10 +25,17 @@ class MikroTikRouter extends Equatable {
     required this.username,
     required this.password,
     this.rosVersion = RouterOsVersion.v7,
+    this.useHttps = false,
+    this.certFingerprint,
   });
 
   /// Port par défaut pour la REST API HTTP (v7+).
   static const int defaultRestPort = 80;
+
+  /// Port par défaut du service `www-ssl`.
+  static const int defaultHttpsPort = 443;
+
+  static int defaultPortFor(bool useHttps) => useHttps ? defaultHttpsPort : defaultRestPort;
 
   MikroTikRouter copyWith({
     int? id,
@@ -31,6 +45,9 @@ class MikroTikRouter extends Equatable {
     String? username,
     String? password,
     RouterOsVersion? rosVersion,
+    bool? useHttps,
+    String? certFingerprint,
+    bool clearCertFingerprint = false,
   }) {
     return MikroTikRouter(
       id: id ?? this.id,
@@ -40,6 +57,8 @@ class MikroTikRouter extends Equatable {
       username: username ?? this.username,
       password: password ?? this.password,
       rosVersion: rosVersion ?? this.rosVersion,
+      useHttps: useHttps ?? this.useHttps,
+      certFingerprint: clearCertFingerprint ? null : (certFingerprint ?? this.certFingerprint),
     );
   }
 
@@ -51,6 +70,8 @@ class MikroTikRouter extends Equatable {
       'username': username,
       'password': password,
       'ros_version': rosVersion.name,
+      'use_https': useHttps ? 1 : 0,
+      'cert_fingerprint': certFingerprint,
     };
   }
 
@@ -63,15 +84,18 @@ class MikroTikRouter extends Equatable {
       username: (map['username'] ?? '') as String,
       password: (map['password'] ?? '') as String,
       rosVersion: RouterOsVersion.values.byName((map['ros_version'] ?? 'v7') as String),
+      useHttps: ((map['use_https'] ?? 0) as int) == 1,
+      certFingerprint: map['cert_fingerprint'] as String?,
     );
   }
 
   @override
-  List<Object> get props => [id, name, ip, port, username, password, rosVersion];
+  List<Object?> get props => [id, name, ip, port, username, password, rosVersion, useHttps, certFingerprint];
 
   /// Remplace le `toString` d'Equatable (qui listerait [props] en debug) pour
   /// ne jamais exposer [password] dans les logs.
   @override
   String toString() =>
-      'MikroTikRouter(id: $id, name: $name, ip: $ip, port: $port, username: $username, password: ***, rosVersion: ${rosVersion.name})';
+      'MikroTikRouter(id: $id, name: $name, ip: $ip, port: $port, username: $username, password: ***, rosVersion: ${rosVersion.name}, '
+      'useHttps: $useHttps, certFingerprint: $certFingerprint)';
 }

@@ -67,5 +67,5 @@ class MikroTikRouter extends Equatable {
   }
 
   @override
-  List<Object> get props => [id, name, ip, port, username, rosVersion];
+  List<Object> get props => [id, name, ip, port, username, password, rosVersion];
 }

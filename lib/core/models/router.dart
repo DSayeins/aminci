@@ -68,4 +68,10 @@ class MikroTikRouter extends Equatable {
 
   @override
   List<Object> get props => [id, name, ip, port, username, password, rosVersion];
+
+  /// Remplace le `toString` d'Equatable (qui listerait [props] en debug) pour
+  /// ne jamais exposer [password] dans les logs.
+  @override
+  String toString() =>
+      'MikroTikRouter(id: $id, name: $name, ip: $ip, port: $port, username: $username, password: ***, rosVersion: ${rosVersion.name})';
 }

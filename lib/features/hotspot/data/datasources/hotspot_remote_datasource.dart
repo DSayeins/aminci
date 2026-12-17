@@ -9,12 +9,7 @@ class HotspotRemoteDatasource {
   /// Liste les serveurs hotspot (`/ip/hotspot/print`) d'un routeur.
   /// Lance [MikroTikException] en cas d'échec — voir [MikroTikRestClient].
   Future<List<Hotspot>> getHotspots(MikroTikRouter router) async {
-    final client = MikroTikRestClient(
-      ip: router.ip,
-      port: router.port,
-      username: router.username,
-      password: router.password,
-    );
+    final client = MikroTikRestClient.fromRouter(router);
     try {
       final rows = await client.get('/ip/hotspot');
       return rows.map((row) => Hotspot.fromRestJson(row, routerId: router.id)).toList();

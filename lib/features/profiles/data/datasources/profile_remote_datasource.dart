@@ -11,12 +11,7 @@ class ProfileRemoteDatasource {
   /// Liste les profils hotspot (`/ip/hotspot/user/profile/print`) d'un routeur.
   /// Lance [MikroTikException] en cas d'échec — voir [MikroTikRestClient].
   Future<List<HotspotProfile>> getProfiles(MikroTikRouter router) async {
-    final client = MikroTikRestClient(
-      ip: router.ip,
-      port: router.port,
-      username: router.username,
-      password: router.password,
-    );
+    final client = MikroTikRestClient.fromRouter(router);
     try {
       final rows = await client.get('/ip/hotspot/user/profile');
       debugPrint('[ProfileRemoteDatasource] /ip/hotspot/user/profile brut (${rows.length}) : $rows');
@@ -29,12 +24,7 @@ class ProfileRemoteDatasource {
   /// Crée un profil hotspot (`PUT /ip/hotspot/user/profile`) sur le routeur.
   /// Lance [MikroTikException] en cas d'échec.
   Future<HotspotProfile> createProfile(MikroTikRouter router, HotspotProfile profile) async {
-    final client = MikroTikRestClient(
-      ip: router.ip,
-      port: router.port,
-      username: router.username,
-      password: router.password,
-    );
+    final client = MikroTikRestClient.fromRouter(router);
     try {
       final body = <String, dynamic>{
         'name': profile.mikrotikName,
@@ -54,12 +44,7 @@ class ProfileRemoteDatasource {
   /// Modifie un profil hotspot (`PATCH /ip/hotspot/user/profile/{id}`) sur
   /// le routeur. Lance [MikroTikException] en cas d'échec.
   Future<HotspotProfile> updateProfile(MikroTikRouter router, HotspotProfile profile) async {
-    final client = MikroTikRestClient(
-      ip: router.ip,
-      port: router.port,
-      username: router.username,
-      password: router.password,
-    );
+    final client = MikroTikRestClient.fromRouter(router);
     try {
       final body = <String, dynamic>{
         'name': profile.mikrotikName,
@@ -78,12 +63,7 @@ class ProfileRemoteDatasource {
   /// Supprime un profil hotspot (`DELETE /ip/hotspot/user/profile/{id}`) sur
   /// le routeur. Lance [MikroTikException] en cas d'échec.
   Future<void> deleteProfile(MikroTikRouter router, String mikrotikId) async {
-    final client = MikroTikRestClient(
-      ip: router.ip,
-      port: router.port,
-      username: router.username,
-      password: router.password,
-    );
+    final client = MikroTikRestClient.fromRouter(router);
     try {
       await client.delete('/ip/hotspot/user/profile/$mikrotikId');
     } finally {
@@ -94,12 +74,7 @@ class ProfileRemoteDatasource {
   /// Liste les noms des pools d'adresses (`/ip/pool/print`) du routeur —
   /// pour peupler le sélecteur d'`address-pool` du formulaire de profil.
   Future<List<String>> getAddressPools(MikroTikRouter router) async {
-    final client = MikroTikRestClient(
-      ip: router.ip,
-      port: router.port,
-      username: router.username,
-      password: router.password,
-    );
+    final client = MikroTikRestClient.fromRouter(router);
     try {
       final rows = await client.get('/ip/pool');
       return rows.map((row) => (row['name'] ?? '') as String).where((name) => name.isNotEmpty).toList();

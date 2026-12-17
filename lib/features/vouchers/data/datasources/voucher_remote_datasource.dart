@@ -26,12 +26,7 @@ class VoucherRemoteDatasource {
   /// de champ `server` — on les exclut, car ils peuvent légitimement porter
   /// `profile: default` et matcher un profil réellement nommé ainsi.
   Future<List<Voucher>> getVouchers(MikroTikRouter router, HotspotProfile profile) async {
-    final client = MikroTikRestClient(
-      ip: router.ip,
-      port: router.port,
-      username: router.username,
-      password: router.password,
-    );
+    final client = MikroTikRestClient.fromRouter(router);
     try {
       final byMikrotikId = <String, Map<String, dynamic>>{};
 
@@ -64,12 +59,7 @@ class VoucherRemoteDatasource {
   /// collision, avant même de tenter une création (voir
   /// `VouchersRepositoryImpl.generate`).
   Future<Set<String>> getExistingUsernames(MikroTikRouter router) async {
-    final client = MikroTikRestClient(
-      ip: router.ip,
-      port: router.port,
-      username: router.username,
-      password: router.password,
-    );
+    final client = MikroTikRestClient.fromRouter(router);
     try {
       final rows = await client.get('/ip/hotspot/user');
       return rows.map((row) => (row['name'] ?? '') as String).where((name) => name.isNotEmpty).toSet();
@@ -92,12 +82,7 @@ class VoucherRemoteDatasource {
     String? comment,
     String? server,
   }) async {
-    final client = MikroTikRestClient(
-      ip: router.ip,
-      port: router.port,
-      username: router.username,
-      password: router.password,
-    );
+    final client = MikroTikRestClient.fromRouter(router);
     try {
       final created = <Voucher>[];
       for (var start = 0; start < credentials.length; start += _createConcurrency) {
@@ -168,12 +153,7 @@ class VoucherRemoteDatasource {
   /// routeur. Un seul client REST est réutilisé pour toute la série.
   /// Lance [MikroTikException] au premier échec.
   Future<void> deleteVouchers(MikroTikRouter router, List<String> mikrotikIds) async {
-    final client = MikroTikRestClient(
-      ip: router.ip,
-      port: router.port,
-      username: router.username,
-      password: router.password,
-    );
+    final client = MikroTikRestClient.fromRouter(router);
     try {
       for (final id in mikrotikIds) {
         await client.delete('/ip/hotspot/user/$id');

@@ -4,6 +4,8 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:aminci/core/database/database_helper.dart';
 import 'package:aminci/core/security/dpapi_secret_cipher.dart';
 
+import '../../helpers/fake_secret_cipher.dart';
+
 Future<List<String>> _routerColumns(Database db) async =>
     [for (final c in await db.rawQuery('PRAGMA table_info(routers)')) c['name'] as String]..sort();
 
@@ -67,6 +69,14 @@ void main() {
       expect(cipher.unprotect(stored), 'clair');
     });
 
+    test("échec du chiffrement : la ligne reste en clair, la migration n'échoue pas", () async {
+      await db.insert('routers', {'name': 'R', 'ip': '1.1.1.1', 'port': 80, 'username': 'a', 'password': 'clair'});
+
+      await DatabaseHelper.encryptRouterPasswords(db, const _ThrowingCipher());
+
+      expect(await rawPassword(), 'clair');
+    });
+
     test('valeur déjà chiffrée inchangée', () async {
       final already = cipher.protect('x');
       await db.insert('routers', {'name': 'R', 'ip': '1.1.1.1', 'port': 80, 'username': 'a', 'password': already});
@@ -76,4 +86,12 @@ void main() {
       expect(await rawPassword(), already);
     });
   });
+}
+
+/// Simule un DPAPI indisponible (profil Windows temporaire, clé inaccessible).
+class _ThrowingCipher extends FakeSecretCipher {
+  const _ThrowingCipher();
+
+  @override
+  String protect(String plain) => throw StateError('Chiffrement DPAPI impossible');
 }

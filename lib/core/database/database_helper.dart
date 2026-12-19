@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:aminci/core/security/dpapi_secret_cipher.dart';
+import 'package:aminci/core/security/secret_cipher.dart';
 
 /// Singleton d'accès à la base de données SQLite locale (Windows via sqflite_common_ffi).
 ///
@@ -159,12 +160,27 @@ class DatabaseHelper {
     if (oldVersion < 17) {
       // Chiffre les mots de passe routeurs encore en clair (DPAPI, portée
       // compte Windows). Pas de changement de schéma.
-      const cipher = DpapiSecretCipher();
-      for (final row in await db.query('routers', columns: ['id', 'password'])) {
-        final password = row['password'] as String;
-        if (cipher.isProtected(password)) continue;
-        await db.update('routers', {'password': cipher.protect(password)}, where: 'id = ?', whereArgs: [row['id']]);
+      await encryptRouterPasswords(db, const DpapiSecretCipher());
+    }
+  }
+
+  /// Chiffre les `routers.password` encore en clair (migration v17) ;
+  /// [cipher] injectable pour les tests.
+  @visibleForTesting
+  static Future<void> encryptRouterPasswords(Database db, SecretCipher cipher) async {
+    for (final row in await db.query('routers', columns: ['id', 'password'])) {
+      final password = row['password'] as String;
+      if (cipher.isProtected(password)) continue;
+      final String protected;
+      try {
+        protected = cipher.protect(password);
+      } on StateError {
+        // DPAPI indisponible (profil temporaire, clé inaccessible) : la ligne
+        // reste en clair — lue telle quelle, chiffrée au prochain
+        // enregistrement du routeur — plutôt que d'empêcher l'app de démarrer.
+        continue;
       }
+      await db.update('routers', {'password': protected}, where: 'id = ?', whereArgs: [row['id']]);
     }
   }
 
